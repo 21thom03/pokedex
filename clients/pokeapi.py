@@ -60,4 +60,46 @@ def get_type_from_api(technical_type:str)->Type:
       pokemon_type = Type(id = pokeapi_types["id"], name=technical_type, name_fr=type_name["name"])
       break
 
-  return pokemon_type, ""
+  return pokemon_type, None
+
+def get_evolution_chain_url_from_api(number:int) -> str:
+  api_answer = requests.get(f"{POKEAPI_URL}/pokemon-species/{number}")
+  if api_answer.status_code != requests.codes.ok :
+    return None , {
+      "status_code" : api_answer.status_code,
+      "error" : "Url inaccessible"
+      }
+  pokeapi = api_answer.json()
+  return pokeapi["evolution_chain"]["url"], None
+
+def get_evolution_chain_from_api(url:str):
+  api_answer = requests.get(url)
+  if api_answer.status_code != requests.codes.ok :
+    return None , {
+      "status_code" : api_answer.status_code,
+      "error" : "Evolution inaccessible"
+      }
+  pokeapi_evolv = api_answer.json()
+  evolv_chain = list()
+
+  pokemon_chain = pokeapi_evolv["chain"]["evolves_to"]
+  for pokemon_evolv in pokemon_chain :
+    pokemon_number = int(pokeapi_evolv["chain"]["species"]["url"].split("/")[-2])
+    evolv_number = 1
+
+    while(evolv_number != None) :
+      if pokemon_evolv == None :
+        evolv_number = None
+        break
+      else :
+        evolv_number = int(pokemon_evolv["species"]["url"].split("/")[-2])
+        if evolv_number <= 151 and pokemon_number <= 151:
+          evolv_chain.append({"from_number" : pokemon_number, "to_number" : evolv_number})
+          pokemon_number = evolv_number
+
+        if len(pokemon_evolv["evolves_to"]) > 0 :
+          pokemon_evolv = pokemon_evolv["evolves_to"][0] 
+        else :
+          pokemon_evolv = None
+
+  return evolv_chain, None

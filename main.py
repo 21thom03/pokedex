@@ -2,11 +2,12 @@ from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from db.database import create_database
 from core.security import verify_token
-from services.pokemon_service import get_pokemon_service
+from services.pokemon_service import get_pokemon_service, get_evolutions_service
 from repositories.pokemon_repository import get_pokemon_by_number, get_all_pokemons, get_pokemon_using_filter,\
                                           get_tallest_pokemon, get_heaviest_pokemon, get_highest_pokemon
 import requests, json
 from typing import Optional
+
 
 create_database()
 
@@ -147,3 +148,13 @@ def search_pokemons(
       }
     for pokemon in pokemons]
   }
+
+@app.get("/pokemons/{number}/evolutions")
+def get_pokemon_evolutions(number:int):
+  list_of_evolution, error_message = get_evolutions_service(number)
+  if error_message != None :
+    raise HTTPException(
+    status_code= error_message["status_code"],
+    detail= error_message["error"]
+  )
+  return list_of_evolution

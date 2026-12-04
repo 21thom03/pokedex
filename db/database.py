@@ -34,5 +34,12 @@ def create_database():
       name_fr TEXT NOT NULL
     )
   """)
+
+  cursor.execute("""
+    CREATE TABLE IF NOT EXISTS pokemon_evolutions (
+      from_number INTEGER NOT NULL,
+      to_number INTEGER NOT NULL
+    )
+  """)
   connection.commit()
   connection.close()

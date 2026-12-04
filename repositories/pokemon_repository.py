@@ -179,6 +179,75 @@ def get_pokemon_using_filter(
   connection.close()
   return pokemon_json, None
 
+def get_evolution_from_number_from_db(number:int) :
+  connection = get_connection()
+  cursor = connection.cursor()
+  try :
+    cursor.execute(
+      """
+        SELECT * FROM pokemon_evolutions WHERE to_number == ?
+      """,
+      (number,)
+    )
+    pokemon_evolves = cursor.fetchall()
+    connection.commit()
+  except Exception as e :
+    connection.rollback()
+    error_message = {
+      "status_code" : 400,
+      "error" : f"Error with database : {e}"
+    }
+    connection.close()
+    return None, error_message
+  connection.close()
+  return_evolves = list()
+  for evolves in pokemon_evolves:
+    return_evolves.append({"from_number":evolves[0], "to_number":evolves[1]})
+  return return_evolves if len(return_evolves) > 0 else None, None
+
+def get_evolution_to_number_from_db(number:int) :
+  connection = get_connection()
+  cursor = connection.cursor()
+  try :
+    cursor.execute(
+      """
+        SELECT to_number FROM pokemon_evolutions WHERE from_number == ?
+      """,
+      (number,)
+    )
+    pokemon_evolves = cursor.fetchall()
+    connection.commit()
+  except Exception as e :
+    connection.rollback()
+    error_message = {
+      "status_code" : 400,
+      "error" : f"Error with database : {e}"
+    }
+    connection.close()
+    return None
+  connection.close()
+  return [evolves["to_number"] for evolves in pokemon_evolves]
+
+def pokemon_evolution_in_db(number:int):
+  connection = get_connection()
+  cursor = connection.cursor()
+  try :
+    cursor.execute(
+      """
+        SELECT to_number FROM pokemon_evolutions WHERE from_number == ? or to_number == ?
+      """,
+      (number,number,)
+    )
+    pokemon_evolves = cursor.fetchone()
+    connection.commit()
+  except Exception as e :
+    connection.rollback()
+    return False
+    connection.close()
+  if pokemon_evolves :
+    return True
+  return False
+
 def push_pokemon_to_db(pokemon:Pokemon) -> dict:
   error_message = None
   connection = get_connection()
@@ -217,11 +286,10 @@ def push_pokemon_to_db(pokemon:Pokemon) -> dict:
       "status_code" : 400,
       "error" : f"Error with database : {e}"
     }
-    print(f"\033[35mError: {error_message}\033[00m")
   connection.close()
   return error_message
 
-def push_type_in_database(pokemon_type:Type) -> dict:
+def push_type_in_db(pokemon_type:Type) -> dict:
   error_message = None
   connection = get_connection()
   cursor = connection.cursor()
@@ -240,6 +308,35 @@ def push_type_in_database(pokemon_type:Type) -> dict:
         pokemon_type.id,
         pokemon_type.name,
         pokemon_type.name_fr,
+      )
+    )
+    connection.commit()
+  except Exception as e :
+    connection.rollback()
+    error_message = {
+      "status_code" : 400,
+      "error" : f"Error with database : {e}"
+    }
+  connection.close()
+  return error_message
+
+def push_evolution_in_db(evolve:dict) -> dict:
+  error_message = None
+  connection = get_connection()
+  cursor = connection.cursor()
+  try :
+    cursor.execute(
+      """
+        INSERT INTO pokemon_evolutions
+        (
+          from_number,
+          to_number
+        )
+        VALUES (? ,?)
+      """,
+      (
+        evolve["from_number"],
+        evolve["to_number"]
       )
     )
     connection.commit()
